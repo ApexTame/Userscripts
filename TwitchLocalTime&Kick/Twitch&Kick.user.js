@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Twitch + Kick VOD Local Time
 // @namespace    https://github.com/ApexTame
-// @version      2.2.0
+// @version      2.2.1
 // @description  Displays real-world local date/time on Twitch and Kick VODs.
 // @author       ApexTame
 // @match        *://*.twitch.tv/*
@@ -36,16 +36,15 @@
     .vlt-current-time {
       display: inline-flex;
       align-items: center;
-      margin-left: 8px;
+      margin-left: 4px;
       margin-right: auto;
-      font-size: 1.2rem;
-      font-weight: 600;
+      font-size: inherit;
+      font-weight: inherit;
       font-variant-numeric: tabular-nums;
-      color: rgba(255, 255, 255, 0.85);
+      color: inherit;
       white-space: nowrap;
       pointer-events: none;
       user-select: none;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
     }
     .vlt-preview-p {
       white-space: pre-line !important;
@@ -113,8 +112,7 @@
     year: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
-    second: '2-digit',
-    hour12: true,
+    timeZoneName: 'short',
   });
 
   function formatVodLocalTime(startedAtMs, offsetSeconds) {
@@ -150,10 +148,24 @@
     return Number.isFinite(timestamp) ? timestamp : null;
   }
 
-  function isElementVisible(el) {
+  function isElementVisible(el, stopAt) {
     if (!el || !el.isConnected) return false;
     const rect = el.getBoundingClientRect();
-    return rect.width > 0 && rect.height > 0;
+    if (rect.width <= 0 || rect.height <= 0) return false;
+    let cur = el;
+    for (let depth = 0; cur && cur !== stopAt && depth < 6; depth += 1) {
+      const style = getComputedStyle(cur);
+      if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) <= 0.05) {
+        return false;
+      }
+      cur = cur.parentElement;
+    }
+    return true;
+  }
+
+  function hasExistingLocalTime(text) {
+    const s = String(text || '');
+    return /\(.*(?:am|pm|\d{4}).*\)/i.test(s) || /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i.test(s);
   }
 
   const FIBER_PREFIXES = ['__reactFiber$', '__reactInternalInstance$'];
@@ -924,6 +936,36 @@
 
     const floatingTooltip = createFloatingTooltip();
     let fallbackRaf = 0;
+    let pendingPointer = null;
+
+    const getSeekbarTrack = () => {
+      if (sliderEl?.isConnected && isElementVisible(sliderEl, playerContainer)) {
+        return sliderEl;
+      }
+      const root = playerContainer?.isConnected
+        ? playerContainer
+        : document.querySelector('[data-a-target="video-player"]') || document.querySelector('.video-player');
+      if (!root) return null;
+
+      const interactionArea = root.querySelector('[data-test-selector="seekbar-interaction-area__interactionArea"]');
+      if (interactionArea && isElementVisible(interactionArea, root)) return interactionArea;
+
+      const seekbarTarget = root.querySelector('[data-a-target="player-seekbar"]');
+      if (seekbarTarget && isElementVisible(seekbarTarget, root)) return seekbarTarget;
+
+      let best = null;
+      let bestWidth = 0;
+      for (const el of root.querySelectorAll('[role="slider"]')) {
+        if (!isElementVisible(el, root)) continue;
+        const w = el.getBoundingClientRect().width;
+        if (w > bestWidth && w > 120) {
+          best = el;
+          bestWidth = w;
+        }
+      }
+      if (best) sliderEl = best;
+      return best;
+    };
 
     const getPlayerCore = () => (playerContainer?.isConnected ? getTwitchPlayerCore(playerContainer) : null);
 
@@ -956,8 +998,16 @@
       const ariaMax = Number(sliderFiber?.memoizedProps?.['aria-valuemax']);
       if (Number.isFinite(ariaMax) && ariaMax > 0) return ariaMax;
 
+      const root = playerContainer?.isConnected ? playerContainer : document;
+      const ariaSlider = root.querySelector('[data-a-target="player-seekbar"] [role="slider"][aria-valuemax]');
+      const domAriaMax = Number(ariaSlider?.getAttribute('aria-valuemax'));
+      if (Number.isFinite(domAriaMax) && domAriaMax > 0) return domAriaMax;
+
       const v = getVideo();
-      return v && Number.isFinite(v.duration) && v.duration > 0 ? v.duration : null;
+      if (v && Number.isFinite(v.duration) && v.duration > 0) return v.duration;
+
+      const durEl = root.querySelector('[data-a-target="player-seekbar-duration"]');
+      return parsePlaybackTime(durEl?.textContent);
     };
 
     const updatePreviewP = (pEl) => {
@@ -976,7 +1026,7 @@
       } else if (pEl.textContent !== formatted) {
         pEl.textContent = formatted;
       }
-      return isElementVisible(pEl);
+      return isElementVisible(pEl, playerContainer);
     };
 
     const hasVisiblePreviewP = () => {
@@ -986,13 +1036,14 @@
       if (playerContainer?.isConnected) {
         const playerFiber = getReactFiber(playerContainer);
         const playerRect = playerContainer.getBoundingClientRect();
-        const sliderRect = sliderEl?.isConnected ? sliderEl.getBoundingClientRect() : null;
+        const track = getSeekbarTrack();
+        const sliderRect = track ? track.getBoundingClientRect() : null;
         const found = findReactComponent((n) => {
           if (n.type !== 'p' || !(n.stateNode instanceof HTMLElement)) return false;
           const target = n.memoizedProps?.['data-a-target'];
           if (target === 'player-seekbar-current-time' || target === 'player-seekbar-duration') return false;
           const pEl = n.stateNode;
-          if (!isElementVisible(pEl) || pEl.closest('.vod-seekbar-time-labels')) return false;
+          if (!isElementVisible(pEl, playerContainer) || pEl.closest('.vod-seekbar-time-labels')) return false;
           const raw = extractReactChildrenText(n.memoizedProps?.children).trim();
           if (parsePlaybackTime(raw) === null) return false;
           const r = pEl.getBoundingClientRect();
@@ -1042,14 +1093,20 @@
           return null;
         }
         const props = fiber.memoizedProps;
-        if (!props || props.role !== 'slider') return null;
+        if (!props) return null;
+        const isSeekbar =
+          props['data-test-selector'] === 'seekbar-interaction-area__interactionArea' ||
+          props['data-a-target'] === 'player-seekbar' ||
+          (props.role === 'slider' && Number(props['aria-valuemax']) > 1);
+        if (!isSeekbar) return null;
         if (!playerContainer.contains(fiber.stateNode)) return null;
-        if (fiber.stateNode.getBoundingClientRect().width <= 120) return null;
         const vodId = getTwitchVodId(window.location.pathname);
         return vodId ? { key: `${vodId}:slider`, data: fiber.stateNode } : null;
       },
       hook: (_fiber, el) => {
-        sliderEl = el;
+        if (!sliderEl?.isConnected || el.matches('[data-test-selector="seekbar-interaction-area__interactionArea"]')) {
+          sliderEl = el;
+        }
         return () => {
           if (sliderEl === el) sliderEl = null;
         };
@@ -1070,6 +1127,8 @@
         return vodId ? { key: `${vodId}:${startedAt}:current`, data: fiber.stateNode } : null;
       },
       hook: (_fiber, anchorEl) => {
+        anchorEl.parentElement?.querySelectorAll(':scope > .vlt-current-time').forEach((el) => el.remove());
+
         const badge = document.createElement('span');
         badge.className = 'vlt-current-time';
         anchorEl.insertAdjacentElement('afterend', badge);
@@ -1079,12 +1138,17 @@
 
         const sync = (force = false) => {
           if (startedAt === null) return;
+          if (hasExistingLocalTime(anchorEl.textContent)) {
+            badge.style.display = 'none';
+            return;
+          }
+          badge.style.display = '';
           const pos = getPositionSeconds();
           if (pos === null || !Number.isFinite(pos)) return;
           const sec = Math.max(0, Math.floor(pos));
           if (!force && sec === lastSec) return;
           lastSec = sec;
-          badge.textContent = `• ${formatVodLocalTime(startedAt, sec)}`;
+          badge.textContent = `(${formatVodLocalTime(startedAt, sec)})`;
         };
 
         const onTime = () => sync(false);
@@ -1164,51 +1228,74 @@
       },
     });
 
-    const onPointerMove = (e) => {
-      if (fallbackRaf) {
-        cancelAnimationFrame(fallbackRaf);
-        fallbackRaf = 0;
+    const flushFallbackTooltip = () => {
+      fallbackRaf = 0;
+      const ptr = pendingPointer;
+      if (!ptr || startedAt === null) {
+        floatingTooltip.hide();
+        return;
       }
+      if (hasVisiblePreviewP()) {
+        floatingTooltip.hide();
+        return;
+      }
+      const duration = getDurationSeconds();
+      if (!duration || ptr.width <= 0) {
+        floatingTooltip.hide();
+        return;
+      }
+      const ratio = Math.max(0, Math.min(1, (ptr.clientX - ptr.left) / ptr.width));
+      floatingTooltip.show(ptr.clientX, ptr.top, ratio * duration, startedAt);
+    };
 
-      if (startedAt === null || !sliderEl?.isConnected || !isElementVisible(sliderEl)) {
+    const onPointerMove = (e) => {
+      if (startedAt === null) {
+        pendingPointer = null;
         floatingTooltip.hide();
         return;
       }
 
-      const rect = sliderEl.getBoundingClientRect();
-      const insideTrack = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top - 14 && e.clientY <= rect.bottom + 14;
+      const track = getSeekbarTrack();
+      if (!track) {
+        pendingPointer = null;
+        floatingTooltip.hide();
+        return;
+      }
+
+      const rect = track.getBoundingClientRect();
+      const insideTrack =
+        rect.width > 0 &&
+        e.clientX >= rect.left &&
+        e.clientX <= rect.right &&
+        e.clientY >= rect.top - 16 &&
+        e.clientY <= rect.bottom + 16;
 
       if (!insideTrack) {
+        pendingPointer = null;
         floatingTooltip.hide();
         return;
       }
 
       if (hasVisiblePreviewP()) {
+        pendingPointer = null;
         floatingTooltip.hide();
         return;
       }
 
-      const { clientX } = e;
-      const { left, width, top } = rect;
+      pendingPointer = {
+        clientX: e.clientX,
+        left: rect.left,
+        width: rect.width,
+        top: rect.top,
+      };
 
-      fallbackRaf = requestAnimationFrame(() => {
-        fallbackRaf = 0;
-        if (startedAt === null) return;
-        if (hasVisiblePreviewP()) {
-          floatingTooltip.hide();
-          return;
-        }
-        const duration = getDurationSeconds();
-        if (!duration || width <= 0) {
-          floatingTooltip.hide();
-          return;
-        }
-        const ratio = Math.max(0, Math.min(1, (clientX - left) / width));
-        floatingTooltip.show(clientX, top, ratio * duration, startedAt);
-      });
+      if (!fallbackRaf) {
+        fallbackRaf = requestAnimationFrame(flushFallbackTooltip);
+      }
     };
 
     const onPointerLeave = () => {
+      pendingPointer = null;
       if (fallbackRaf) {
         cancelAnimationFrame(fallbackRaf);
         fallbackRaf = 0;
