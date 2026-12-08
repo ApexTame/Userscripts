@@ -4,12 +4,13 @@ A collection of my browser userscripts for Twitch and Kick.
 
 ## Scripts
 
-| Script | Description | Links |
-| --- | --- | --- |
-| **Twitch AutoVolume** | Remembers and restores your preferred volume level for each Twitch channel. | [README](./TwitchAutoVolume/README.md) · [Install](https://raw.githubusercontent.com/ApexTame/Userscripts/main/TwitchAutoVolume/TwitchAutoVolume.user.js) |
-| **Twitch & Kick VOD Local Time** | Shows the real local date and time for Twitch and Kick VODs (including live Twitch VODs). | [README](./TwitchLocalTime%26Kick/README.md) · [Install](https://raw.githubusercontent.com/ApexTame/Userscripts/main/TwitchLocalTime%26Kick/Twitch%26Kick.user.js) |
-| **Twitch Non-Mod Usercard Logs** | Displays public chat logs directly inside Twitch usercards (7TV, BTTV, and native Twitch) for non-moderators. | [README](./UserLogs/README.md) · [Install](https://raw.githubusercontent.com/ApexTame/Userscripts/main/UserLogs/Userlogs.user.js) |
-| **Twitch Clips - Show Date & Time** | Displays the exact local date and time a Twitch clip was created next to the clipper's name. | [README](./TwitchClipsDateTime/README.md) · [Install](https://raw.githubusercontent.com/ApexTame/Userscripts/main/TwitchClipsDateTime/TwitchClipsDateTime.user.js) |
+| Script                                  | Description                                                                                                                        | Links                                                                                                                                                              |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Twitch AutoVolume**                   | Remembers and restores your preferred volume level for each Twitch channel.                                                        | [README](./TwitchAutoVolume/README.md) · [Install](https://raw.githubusercontent.com/ApexTame/Userscripts/main/TwitchAutoVolume/TwitchAutoVolume.user.js)          |
+| **Twitch & Kick VOD Local Time**        | Shows the real local date and time for Twitch and Kick VODs (including live Twitch VODs).                                          | [README](./TwitchLocalTime%26Kick/README.md) · [Install](https://raw.githubusercontent.com/ApexTame/Userscripts/main/TwitchLocalTime%26Kick/Twitch%26Kick.user.js) |
+| **Twitch Non-Mod Usercard Logs**        | Displays public chat logs directly inside Twitch usercards (7TV, BTTV, and native Twitch) for non-moderators.                      | [README](./UserLogs/README.md) · [Install](https://raw.githubusercontent.com/ApexTame/Userscripts/main/UserLogs/Userlogs.user.js)                                  |
+| **Twitch Clips - Show Date & Time**     | Displays the exact local date and time a Twitch clip was created next to the clipper's name.                                       | [README](./TwitchClipsDateTime/README.md) · [Install](https://raw.githubusercontent.com/ApexTame/Userscripts/main/TwitchClipsDateTime/TwitchClipsDateTime.user.js) |
+| **Twitch Clips Feed - No History Spam** | Prevents Twitch's scrollable Clips feed from flooding your browser history and removes the arrow-key focus outline on clip titles. | [README](./TwitchClipsFeedFix/README.md) · [Install](https://raw.githubusercontent.com/ApexTame/Userscripts/main/TwitchClipsFeedFix/TwitchClipsFeedFix.user.js)    |
 
 ## How to Use
 
