@@ -6,8 +6,8 @@
 // @author       ApexTame
 // @match        *://*.twitch.tv/*
 // @icon         https://static.twitchcdn.net/assets/favicon-32-e29e246c157142c94346.png
-// @updateURL    https://raw.githubusercontent.com/ApexTame/Userscripts/main/UserLogs/Userlogs.user.js
-// @downloadURL  https://raw.githubusercontent.com/ApexTame/Userscripts/main/UserLogs/Userlogs.user.js
+// @updateURL    https://raw.githubusercontent.com/ApexTame/Userscripts/main/TwitchUserlogs/TwitchUserlogs.user.js
+// @downloadURL  https://raw.githubusercontent.com/ApexTame/Userscripts/main/TwitchUserlogs/TwitchUserlogs.user.js
 // @grant        GM_xmlhttpRequest
 // @grant        GM_addStyle
 // @connect      logs.zonian.dev

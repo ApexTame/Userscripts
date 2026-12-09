@@ -19,7 +19,7 @@ If you already have moderator permissions in a channel, the script automatically
 ## Installation
 
 1. Install a userscript manager such as [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/).
-2. Open or import `Userlogs.user.js` into your userscript manager and enable it.
+2. Open or import `TwitchUserlogs.user.js` into your userscript manager and enable it.
 3. Open any Twitch channel where you aren't a mod and click a chatter's username in chat.
 
 ## APIs Used
